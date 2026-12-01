@@ -11,7 +11,7 @@ sqlcmd -S localhost -d master -E -C -b -Q "IF DB_ID(N'ITCS544_CMS_DEV') IS NOT N
 sqlcmd -S localhost -d ITCS544_CMS_DEV -E -C -b -I -i warehouse/create_warehouse.sql
 ```
 
-The original `ITCS544_CMS_01_Warehouse_Schema.sql` was unavailable in the checked local locations. The replacement was reconstructed from the live catalog and matched the original table columns, index-column definitions, checks and foreign keys in a fresh `ITCS544_CMS_TEST` database. Database-level settings, users, and data are outside this table bootstrap. The Python loader deploys its batch procedure in the development database.
+The original `ITCS544_CMS_01_Warehouse_Schema.sql` was unavailable locally. The replacement uses the live catalog and matched the original columns, index definitions, check constraints and foreign keys in a fresh `ITCS544_CMS_TEST` database. The bootstrap creates schema objects only. The Python loader deploys its batch procedure in the development database.
 
 ## Source files and ETL
 
@@ -28,7 +28,7 @@ The first command verifies connectivity and metadata. The second calls `scripts/
 python -B run_pipeline.py --etl-dev --output reports/dev_load
 ```
 
-This starts or resumes the full load, validates staging counts and reconciles fact amounts and bridge counts. It writes `reports/full_etl_result_itcs544_cms_dev.json`. Run it only after checking the SQL Server data and log volumes. The loader retains its 2025 input-count checks. Start with a fresh development database if staging began under the previous loader, because those rows lack the duplicate-check payload hash. The updated loader was verified with synthetic CSVs.
+Check SQL Server data and log space before loading. The command starts or resumes the 2025 load, checks input counts, reconciles fact amounts and bridge counts, and writes `reports/full_etl_result_itcs544_cms_dev.json`. Use a fresh database if an earlier loader staged rows without duplicate-check hashes. The updated loader was verified with synthetic CSVs.
 
 The quality checks keep the first normalized copy of an identical payment, including its product slots. All staged rows remain available for audit. Conflicting duplicates and invalid values block the warehouse load. Review `audit.PaymentException`, `audit.RejectedPayment` and `audit.QualityMetric` before correcting the source. Negative, zero and USD 100,000-or-higher payments remain eligible and are flagged for review. A matching profile supplies missing recipient type and specialty when available. Missing identifiers stay missing.
 
@@ -46,7 +46,7 @@ The verified original snapshot has 16,131,856 payments, 18,187,486 payment-produ
 
 ## Run inputs and outputs
 
-For an untouched clone with the matching snapshot, copy the aggregate validation inputs to the local paths used by the legacy benchmark and full mining scripts. Keep archived files in place if already available.
+For the matching snapshot, copy any missing validation inputs to `reports/` before running the benchmark or full mining scripts.
 
 ```powershell
 New-Item -ItemType Directory -Force reports | Out-Null

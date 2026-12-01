@@ -1,18 +1,18 @@
 # ITCS544 assignment checks
 
-This checklist uses the faculty Term Project Assignment, `2026T1_L03p_ITCS544_Project.pdf`, Part A and Part B. The PDF is kept outside the public repository.
+This checklist covers Parts A and B of the faculty Term Project Assignment (`2026T1_L03p_ITCS544_Project.pdf`). The PDF is kept outside the public repository.
 
 | Requirement | Implementation and limit |
 |---|---|
 | Raw scale, staging and dimensional model | The verified release has 16,131,856 payment records. Python stages payments, profiles and product occurrences. T-SQL loads facts, dimensions and the bridge. The payment Record_ID is degenerate. dbt materializes recipient features in an isolated schema. |
-| Extraction and schema validation | Python streams the two CMS CSVs, checks required headers, limits, counts and numeric/date conversions, and records ETL metrics. The explicit development command starts or resumes a load. Python and T-SQL handle raw ETL. dbt handles the feature transform and its checks. |
+| Extraction and schema validation | Python streams both CMS CSVs. The ETL checks required headers, field limits, counts and numeric and date conversions, then records the results. |
 | Data anomaly detection in ETL | Invalid amounts, dates, years and payment counts block the load. Negative, zero and USD 100,000-or-higher payments are flagged and retained. The thresholds are review rules. Isolation Forest, IQR and Z-score run separately on recipient features. |
 | Deduplication | The first staged row for an identical normalized payment is canonical. Payload comparison includes all five product slots. Conflicting payment rows and repeated profile keys block the load. The source identity, staged copies and audit trail remain available. |
 | Missing-value handling | Blanks become NULL. The matching profile supplies recipient type and specialty where available. Nature and form use `[Not reported]`. Before and after counts are saved, and missing profile IDs and NPIs are preserved. |
 | Surrogate keys | The catalog shows identity-based surrogate keys on warehouse entities and a calendar DateKey. Facts resolve dimension keys during loading. The synthetic load verified distinct recipient keys across versions. |
 | SCD Type 2 | The development ETL accepts dated recipient snapshots, closes previous versions and resolves fact keys by payment date. Tested with synthetic snapshots because genuine historical CMS snapshots were unavailable. |
 | OLAP operations | CUBE, ROLLUP, drill-down, PIVOT, slice and dice were verified on a bounded January scope. The original five queries and their earlier measurements were preserved. |
-| Mining and evaluation | The project has clustering and anomaly screening, with silhouette and baseline overlap evidence. The new experiment measures model stages and throughput at four population sizes. There are no verified anomaly labels for ROC-AUC or precision-recall claims. |
+| Mining and evaluation | Clustering uses silhouette scores, and anomaly screening compares overlap with statistical baselines. Scalability measures model stages and throughput at four population sizes. Verified labels are unavailable for ROC-AUC or precision-recall evaluation. |
 | Reproduction | Verified on a small synthetic CSV load through staging, warehouse, OLAP, dbt and mining. The full CMS load was left in place. |
 
 ## Controlled recipient and loader checks
@@ -43,7 +43,7 @@ python -B scripts/10_recipient_mining.py --database ITCS544_CMS_TEST --max-payme
 
 - The CSV fixture reconciled 28 staged rows and USD 103,005.00 to 27 facts and USD 102,995.00 after excluding one USD 10.00 copy. It retained three unusual payments. The matching profile filled 26 missing recipient types and specialties on canonical payment rows. Missing identifiers were retained. [Integration results](../evidence/dev_etl_verification.json)
 
-- The first schema attempt failed because the SQLCMD session did not enable a setting required by the filtered index. The transaction rolled back. The corrected bootstrap matched 16 tables, 133 columns, 27 index-column rows, five checks and 11 foreign key rows exactly. [Catalog comparison](../evidence/assignment_verification/schema_comparison.json)
+- The first bootstrap rolled back because the SQLCMD session lacked a setting required by the filtered index. After that setting was enabled, the catalog matched 16 tables, 133 columns, 27 index-column rows, five checks and 11 foreign key rows. [Catalog comparison](../evidence/assignment_verification/schema_comparison.json)
 - Both synthetic tests passed. [Snapshot output](../evidence/assignment_verification/scd2.txt) · [Staged load output](../evidence/assignment_verification/staged_load.txt)
 - All six bounded OLAP examples passed their total and scope assertions. [OLAP output](../evidence/assignment_verification/olap_examples.txt)
 - All 24 scalability measurements completed. [CSV](../evidence/mining_scalability/scalability_results.csv) · [PNG](../evidence/mining_scalability/scalability.png)

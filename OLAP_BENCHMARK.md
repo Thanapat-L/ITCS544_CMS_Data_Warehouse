@@ -2,7 +2,7 @@
 
 ## Recovered workload
 
-Section 3.1 contains the original SQL for all five queries. The SQL file preserves the report's joins, filters, calculations, labels, row limits, and order. The baseline adds `MAXDOP 2` to bound server resource use. [ITCS544 Progress Report](https://docs.google.com/document/d/1fLRDFalkYQQyUqHJqY1dboEeRtopIS4INiq2aRw5qY4/edit)
+The five queries come from Section 3.1 of the progress report. The SQL file preserves their logic and output. The benchmark adds `MAXDOP 2`. [ITCS544 Progress Report](https://docs.google.com/document/d/1fLRDFalkYQQyUqHJqY1dboEeRtopIS4INiq2aRw5qY4/edit)
 
 | Query | Grain and calculation |
 |---|---|
@@ -21,9 +21,11 @@ python -B scripts/11_benchmark_olap.py --output reports/olap_preflight
 python -B scripts/11_benchmark_olap.py --run --repetitions 3 --output reports/olap_report_baseline_repeat
 ```
 
-The first command inventories the indexes and compiles estimated plans. The second repeats the resource checks before executing. The runner uses one warm-up per query, rotates query order across timed passes, caps parallelism at two, uses a 90-second statement timeout by default, and stops on resource or validation errors. It leaves the cache in its natural state. Output includes query hashes and settings, estimated plans, row counts and hashes, elapsed time through full fetch, and per-session deltas for SQL CPU, logical reads, reads and writes. Result hashes verify repeatability within the run. Q2 monthly totals and the Q4 grand total reconcile to the recorded warehouse totals.
+The first command checks indexes and compiles estimated plans. The second repeats the resource checks and runs the queries. Each query gets one warm-up. Timed passes rotate the query order, use `MAXDOP 2` and default to a 90-second statement timeout. The runner leaves the cache as is and stops on resource or validation errors.
 
-The historical report documents three runs and describes a fact clustered columnstore index and supporting fact and bridge indexes. The current catalog shows a rowstore warehouse without those indexes. Historical cache state, timing boundaries, parallelism settings and server workload are unspecified. The current timer includes client fetch. Differences describe the two environments and cannot isolate the effect of any one index.
+The output records plans, query settings and hashes, row counts, elapsed time through full fetch, and session changes in CPU, logical reads, reads and writes. Result hashes check repeatability. Q2 monthly totals and the Q4 grand total reconcile to the recorded warehouse totals.
+
+The historical report documents three runs and describes a fact clustered columnstore index and supporting fact and bridge indexes. The current catalog shows a rowstore warehouse without those indexes. Historical cache state, timing boundaries, parallelism settings and server workload are unspecified. The current timer includes client fetch, so the results cannot isolate the effect of an index.
 
 The repository retains the measured [baseline summary](evidence/olap_report_baseline/baseline_summary.csv) and [per-run measurements](evidence/olap_report_baseline/baseline_runs.csv) for the recovered workload. The full working runs and plans stay in local `reports/`.
 

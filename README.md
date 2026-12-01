@@ -6,7 +6,7 @@ The verified snapshot contains **16,131,856 payments**, **18,187,486 payment-pro
 
 ## Windows lab workflow
 
-Requirements include Python 3.13, SQL Server, Microsoft ODBC Driver 18, and access to a restored `ITCS544_CMS_OLAP_LAB` snapshot. The lab already used for the optimization study is suitable. The scripts accept the existing Windows login and require permissions on the lab's `dw` sources and `dbt_itcs544` schema. The legacy read-only ETL check also expects the source CSVs in their local raw directories.
+Requirements include Python 3.13, SQL Server, Microsoft ODBC Driver 18, and access to a restored `ITCS544_CMS_OLAP_LAB` snapshot. Use a Windows login with access to the lab's `dw` sources and `dbt_itcs544` schema.
 
 ```powershell
 python -m venv .venv-dbt
@@ -16,7 +16,9 @@ python -B run_pipeline.py
 python -B run_pipeline.py --dbt --validate --mine-dbt-preview --output reports/lab_demo
 ```
 
-Use a fresh output directory for each run. The no-argument call prints the plan and exits without connecting or writing. The explicit lab workflow runs dbt debug, run, and test, reconciles the model totals, and fits the existing mining code to a bounded 2,000-recipient dbt preview. The full mining report uses the earlier, separately verified full-population run. Add `--etl-check` only when the archived CSVs and original warehouse are locally accessible. It calls the legacy `--check` path and never invokes the full loader or deploys the original warehouse SQL.
+Use a new output directory for each run. The first pipeline command prints the plan without connecting or writing. The second runs dbt debug, run and test, reconciles totals, and fits models on a 2,000-recipient preview. Full-population results are documented separately in [MINING.md](MINING.md).
+
+Add `--etl-check` when the original warehouse and archived CSVs are available locally. That option only checks source headers and warehouse counts.
 
 | dbt setting | Windows lab default |
 |---|---|
@@ -49,7 +51,7 @@ The fixture produces three recipients and four payments totaling USD 250.00. All
 | [Warehouse setup](docs/warehouse.md) | Source files, ETL checks and archived run inputs |
 | [scripts/07_full_etl.py](scripts/07_full_etl.py), [scripts/08_full_dw_transform.sql](scripts/08_full_dw_transform.sql) | Historical ETL and warehouse batch transformation |
 | [warehouse/olap_queries.sql](warehouse/olap_queries.sql), [OLAP_BENCHMARK.md](OLAP_BENCHMARK.md) | Recovered queries and baseline method |
-| [Assignment checks](docs/assignment_checks.md) | Verified isolated schema, recipient history, OLAP examples and remaining ETL gaps |
+| [Assignment checks](docs/assignment_checks.md) | Isolated schema, recipient history and integration tests |
 | [OLAP_OPTIMIZATION_RESULTS.md](OLAP_OPTIMIZATION_RESULTS.md) | Controlled index and partition results |
 | [MINING.md](MINING.md), [scripts/10_recipient_mining.py](scripts/10_recipient_mining.py) | Full mining procedure and method |
 | [dbt/](dbt/), [run_pipeline.py](run_pipeline.py) | Lab model, tests and pipeline entry point |
@@ -57,4 +59,4 @@ The fixture produces three recipients and four payments totaling USD 250.00. All
 
 Keep raw data, working runs, backups, credentials, and virtual environments local. Use the warehouse setup guide to supply the archived inputs expected by the full-data tools. The Docker fixture runs independently of those inputs.
 
-The isolated recipient snapshot procedure expires changed versions and preserves historical fact keys. The historical full ETL still inserts new recipient keys and uses the current version for newly loaded facts. It does not invoke the snapshot procedure automatically. Mining results are unsupervised screening outputs and provide no fraud labels.
+The isolated development ETL accepts dated recipient snapshots and resolves new facts by payment date. Existing fact keys are preserved. Mining results flag unusual payments for review and provide no fraud labels.
