@@ -4,7 +4,8 @@ Run only through 07_full_etl.py. Creates/updates dbo.usp_ITCS544_LoadBatch,
 adds necessary STAGING indexes (if missing). No source CSV reads.
 Data changes happen only when the procedure is EXECUTED.
 */
-USE ITCS544_CMS_DW;
+IF DB_NAME() NOT IN (N'ITCS544_CMS_DEV', N'ITCS544_CMS_TEST')
+    THROW 51083, 'Deploy the batch loader only in an isolated ITCS544 database.', 1;
 GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='UX_StgProfile_ID' AND object_id=OBJECT_ID('stg.RecipientProfile'))
     CREATE UNIQUE NONCLUSTERED INDEX UX_StgProfile_ID ON stg.RecipientProfile(ProfileID) WHERE ProfileID IS NOT NULL;

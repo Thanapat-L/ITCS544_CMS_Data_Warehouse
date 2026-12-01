@@ -35,4 +35,19 @@ The repository retains the measured [baseline summary](evidence/olap_report_base
 4. Compare the original five queries across configurations and add a separate date-filtered workload for one month, one quarter and the full year. Filter directly on `FP.DateKey` with a half-open range. Use identical results, warm-ups, repeat counts, rotation and resource limits. Report medians, ranges, CPU, reads, writes and any extra storage. Verify result hashes for matching inputs across layouts. Keep cold-cache tests separate and confined to a disposable instance if needed.
 5. Capture actual plans in separate diagnostic executions on the copy. Compare estimated and actual row counts, operator and execution mode, memory grants and spills, parallelism, columnstore segment reads or skips, and runtime partition access. For date filters, verify accessed partition IDs against the expected boundaries and compare logical reads. Broad queries that omit a DateKey filter can still scan every partition. Report any regressions alongside gains before proposing warehouse changes.
 
-The baseline and this plan require no warehouse schema changes. Structural experiments are pending approval and an isolated copy.
+The baseline requires no warehouse schema changes. See the [controlled results](OLAP_OPTIMIZATION_RESULTS.md) for the completed indexing and partitioning runs on an isolated copy.
+
+## Additional OLAP examples
+
+Run `sqlcmd -S localhost -d ITCS544_CMS_OLAP_LAB -E -C -b -W -i warehouse/olap_examples.sql`. The examples use one bounded January 2025 fact scope, two states and two payment purposes. Only session-local temporary tables are written.
+
+| Operation | Analytical purpose |
+|---|---|
+| CUBE | Show state-purpose combinations, state and purpose subtotals, and the grand total. |
+| ROLLUP | Show state-purpose detail, state subtotal and grand total in hierarchy order. |
+| Drill-down | Break the California monthly subtotal into daily totals. |
+| PIVOT | Put consulting and food-and-beverage totals in separate columns. |
+| Slice | Fix California and compare payment purposes. |
+| Dice | Select California food-and-beverage amounts for the first seven days. |
+
+The SQL asserts that its subtotals and pivot reconcile and the dice stays within its scope. The verified scope contains 170,878 payments and USD 17,226,880.18. These examples are separate from Q1–Q5 and have no benchmark claims. [Actual query output](evidence/assignment_verification/olap_examples.txt)

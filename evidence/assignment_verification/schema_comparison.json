@@ -1,0 +1,12 @@
+{
+  "source": "ITCS544_CMS_DW",
+  "target": "ITCS544_CMS_TEST",
+  "tables": 16,
+  "compared_catalog_rows": {
+    "columns": 133,
+    "indexes": 27,
+    "checks": 5,
+    "foreign_keys": 11
+  },
+  "exact_match": true
+}

@@ -1,0 +1,5 @@
+Record_ID RecipientKey PrimarySpecialty IsCurrent PaymentAmountUSD
+--------- ------------ ---------------- --------- ----------------
+TEST-PAYMENT-1 4 Neurology 0 25.00
+TEST-PAYMENT-2 5 Cardiology 1 75.00
+PASS: 2 facts, USD 100.00, 1 association, history preserved, replay loaded 0

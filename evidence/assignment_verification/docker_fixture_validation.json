@@ -1,0 +1,7 @@
+{
+    "recipient_rows":  3,
+    "payment_rows":  4,
+    "payment_usd":  "250.00",
+    "dbt_tests_passed":  11,
+    "dbt_tests_failed":  0
+}

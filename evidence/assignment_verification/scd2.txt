@@ -1,0 +1,6 @@
+RecipientBK RecipientKey PrimarySpecialty EffectiveFromUtc EffectiveToUtc IsCurrent
+----------- ------------ ---------------- ---------------- -------------- ---------
+TEST:CHANGED 1 NULL 2025-01-01 00:00:00 2025-07-01 00:00:00 0
+TEST:CHANGED 3 Cardiology 2025-07-01 00:00:00 NULL 1
+TEST:UNCHANGED 2 Neurology 2025-01-01 00:00:00 NULL 1
+PASS: unchanged, expiration, new current key, single current, history lookup, replay

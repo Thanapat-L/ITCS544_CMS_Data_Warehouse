@@ -34,3 +34,20 @@ python -B scripts/10_recipient_mining.py --full --experiments --query-timeout 60
 Compare full-run results to the previously reported k=4 silhouette of 0.1994, IQR count of 133,235 and Isolation Forest count of 147,952 descriptively. The earlier feature population, settings and artifacts are unavailable.
 
 The repository retains the verified [full-run metrics](evidence/mining_full/experiment_summary.json), [validation](evidence/mining_full/validation.json), and aggregate figures. Use the [warehouse setup guide](docs/warehouse.md) for the local snapshot inputs required by the full run.
+
+## Scalability on saved features
+
+```powershell
+python -B scripts/15_mining_scalability.py --features reports/mining_full/recipient_features.csv --output reports/scalability_repeat
+```
+
+The script takes nested recipient samples without replacement using seed 544. It runs three repeats for each model and population size after a separate warm-up. The same six features, algorithm settings and one-thread limit apply at every size. Each measured run applies signed log1p, fits and applies its scaler, fits the model and predicts or scores that same population. CSV loading, sample selection and plotting are outside timing. The 2,000-recipient silhouette subset from the earlier experiment is unrelated to these training sizes.
+
+| Training and scoring recipients | MiniBatch K-Means median (s) | Isolation Forest median (s) |
+|---:|---:|---:|
+| 10,000 | 0.015 | 0.241 |
+| 100,000 | 0.040 | 1.158 |
+| 500,000 | 0.268 | 5.713 |
+| 1,023,871 | 0.343 | 11.634 |
+
+At full size the measured median throughput was about 2.99 million recipients/s for MiniBatch K-Means and 88,006/s for Isolation Forest. Process RSS was about 392 MiB after full-size scoring. It includes the resident input and Python process. It is a point sample, not peak model memory. The experiment ran on one host in ascending size order and measures runtime, not out-of-sample accuracy. [Measured repetitions](evidence/mining_scalability/scalability_results.csv) · [Chart](evidence/mining_scalability/scalability.png) · [Settings and input hash](evidence/mining_scalability/configuration.json)

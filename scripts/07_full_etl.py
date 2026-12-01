@@ -4,15 +4,14 @@ Inputs:
   raw/general_payments/OP_DTL_GNRL_PGYR2025_*.csv   (16,131,856 transactions)
   raw/recipient_profile/OP_CVRD_RCPNT_PRFL_SPLMTL_*.csv (1,697,025 profiles)
 SQL files: 08_full_dw_transform.sql (alongside this script; installed once)
-Writes: stg.*, dw.*, audit.*; reports/full_etl_result.json.
+Writes: stg.*, dw.*, audit.* on an isolated database and a target-specific report.
 NEVER changes raw CSVs. With --replace-demo, clears ONLY known 1,000-row
 sample staging/warehouse contents (preserves audit history) after checking
 counts, then begins a full load. Batches commit atomically. Rerunning resumes.
 
 Commands:
   python scripts/07_full_etl.py --check
-  python scripts/07_full_etl.py --replace-demo
-  python scripts/07_full_etl.py                 # Resume incomplete full run
+  python scripts/07_full_etl.py --database ITCS544_CMS_DEV  # Start or resume isolated load
 
 Requires pyodbc, Microsoft SQL Server ODBC Driver 18, SQL Server running.
 """
@@ -36,6 +35,7 @@ except ImportError:
 DRIVER='ODBC Driver 18 for SQL Server'
 SERVER='localhost'
 DATABASE='ITCS544_CMS_DW'
+ISOLATED_DATABASES = ("ITCS544_CMS_DEV", "ITCS544_CMS_TEST")
 EXPECTED_PAYMENTS=16_131_856
 EXPECTED_PROFILES=1_697_025
 # Exact mappings already validated in the existing Step 05 sample test.
@@ -47,9 +47,9 @@ step05=module_from_spec(spec)
 spec.loader.exec_module(step05)
 
 
-def connect(autocommit=False):
+def connect(database=DATABASE, autocommit=False):
     return pyodbc.connect(
-        f'DRIVER={{{DRIVER}}};SERVER={SERVER};DATABASE={DATABASE};'
+        f'DRIVER={{{DRIVER}}};SERVER={SERVER};DATABASE={database};'
         'Trusted_Connection=yes;Encrypt=yes;TrustServerCertificate=yes;Connection Timeout=20;',
         autocommit=autocommit, timeout=0)
 
@@ -359,6 +359,7 @@ def run_warehouse(conn, batchsize):
 def main():
     ap=argparse.ArgumentParser(description='CMS full ETL: read-only CSV -> SQL staging -> dimensional warehouse')
     ap.add_argument('--root',type=Path,default=Path(__file__).resolve().parent.parent)
+    ap.add_argument('--database', choices=(DATABASE, *ISOLATED_DATABASES), default=DATABASE)
     ap.add_argument('--check',action='store_true',help='No database writes or CSV loads; checks setup')
     ap.add_argument('--replace-demo',action='store_true',help='Explicitly clear only verified 1000-row demo; then start full ETL')
     ap.add_argument('--batch-size',type=int,default=2000,help='CSV/ODBC insert batch size (default 2000)')
@@ -366,6 +367,8 @@ def main():
     ap.add_argument('--no-fast',action='store_true',help='Disable pyodbc fast_executemany if driver has problems')
     ap.add_argument('--min-free-gib',type=int,default=35,help='Minimum disk free space to begin (default 35 GiB)')
     args=ap.parse_args()
+    if not args.check and args.database not in ISOLATED_DATABASES:
+        ap.error('A write run requires --database ITCS544_CMS_DEV or ITCS544_CMS_TEST.')
     if not 100<=args.batch_size<=10000:ap.error('--batch-size must be 100..10000')
     if not 1000<=args.dw_batch_size<=100000:ap.error('--dw-batch-size must be 1000..100000')
     root=args.root.resolve();csv.field_size_limit(10_000_000)
@@ -382,7 +385,7 @@ def main():
     if free<args.min_free_gib and not args.check:
         raise RuntimeError(f'Need >= {args.min_free_gib} GiB free on project drive. Clear space or relocate SQL data/log files; do not bypass casually.')
     sig=signature(pay,prof)
-    conn=connect()
+    conn=connect(args.database)
     try:
         print('[DATABASE] Connected using Windows Authentication.')
         status=counts(conn.cursor());print('[CURRENT COUNTS]',status)
@@ -402,11 +405,11 @@ def main():
         deploy_transform(conn,Path(__file__).with_name('08_full_dw_transform.sql'))
         dw_run=run_warehouse(conn,args.dw_batch_size)
         final=counts(conn.cursor())
-        report={'completed_utc':datetime.now(timezone.utc).isoformat(),'database':DATABASE,
+        report={'completed_utc':datetime.now(timezone.utc).isoformat(),'database':args.database,
                 'stage_etl_run_id':stage_run,'dw_etl_run_id':dw_run,'tables':final,
                 'sources':{'payments':str(pay),'profile':str(prof)},'quality':details,
                 'note':'Full CSV source rows retained; no artificial payment records generated'}
-        out=root/'reports'/'full_etl_result.json';out.parent.mkdir(parents=True,exist_ok=True)
+        out=root/'reports'/f'full_etl_result_{args.database.lower()}.json';out.parent.mkdir(parents=True,exist_ok=True)
         out.write_text(json.dumps(report,indent=2),encoding='utf-8')
         print(f'[REPORT] {out}\n[SUCCESS] Full ETL completed, reconciled, and committed.')
         return 0

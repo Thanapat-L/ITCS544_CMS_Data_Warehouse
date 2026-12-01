@@ -14,7 +14,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parent
 LAB = "ITCS544_CMS_OLAP_LAB"
-ISOLATED_TARGETS = {LAB, "ITCS544_DBT_FIXTURE"}
+ISOLATED_TARGETS = {LAB, "ITCS544_CMS_DEV", "ITCS544_DBT_FIXTURE"}
 
 
 def run_logged(command, path, env=None):
@@ -76,20 +76,28 @@ def validate_lab(output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--etl-check", action="store_true", help="Read-only legacy ETL preflight.")
+    parser.add_argument("--etl-dev", action="store_true", help="Start or resume full CSV ETL into ITCS544_CMS_DEV only.")
     parser.add_argument("--dbt", action="store_true", help="Write the feature table in the isolated dbt schema.")
     parser.add_argument("--validate", action="store_true", help="Reconcile the lab's existing feature table.")
     parser.add_argument("--mine-dbt-preview", action="store_true", help="Fit preview models on 2,000 lab recipients.")
     parser.add_argument("--output", type=Path, help="New directory for execution artifacts.")
     args = parser.parse_args()
-    if not any((args.etl_check, args.dbt, args.validate, args.mine_dbt_preview)):
+    if not any((args.etl_check, args.etl_dev, args.dbt, args.validate, args.mine_dbt_preview)):
         print("Plan: legacy ETL check -> lab dbt debug/run/test -> lab validation -> dbt-backed mining preview")
         print("Default plan mode performs no SQL or filesystem writes. Choose steps explicitly with --help.")
         return
+    if args.etl_dev and (args.validate or args.mine_dbt_preview):
+        parser.error("--validate and --mine-dbt-preview require the existing OLAP lab snapshot.")
+    if args.etl_dev and args.dbt and os.environ.get("ITCS544_DBT_DATABASE", LAB) != "ITCS544_CMS_DEV":
+        parser.error("Set ITCS544_DBT_DATABASE=ITCS544_CMS_DEV when combining --etl-dev and --dbt.")
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     output = (args.output or ROOT / "reports" / f"pipeline_{stamp}").resolve()
     output.mkdir(parents=True, exist_ok=False)
     if args.etl_check:
         run_logged([sys.executable, "-B", "scripts/07_full_etl.py", "--check"], output / "etl_check.log")
+    if args.etl_dev:
+        run_logged([sys.executable, "-B", "scripts/07_full_etl.py", "--database", "ITCS544_CMS_DEV"],
+                   output / "etl_dev.log")
     if args.dbt:
         run_dbt(output)
     if args.validate:

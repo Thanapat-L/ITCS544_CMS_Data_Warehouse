@@ -49,6 +49,7 @@ The fixture produces three recipients and four payments totaling USD 250.00. All
 | [Warehouse setup](docs/warehouse.md) | Source files, ETL checks and archived run inputs |
 | [scripts/07_full_etl.py](scripts/07_full_etl.py), [scripts/08_full_dw_transform.sql](scripts/08_full_dw_transform.sql) | Historical ETL and warehouse batch transformation |
 | [warehouse/olap_queries.sql](warehouse/olap_queries.sql), [OLAP_BENCHMARK.md](OLAP_BENCHMARK.md) | Recovered queries and baseline method |
+| [Assignment checks](docs/assignment_checks.md) | Verified isolated schema, recipient history, OLAP examples and remaining ETL gaps |
 | [OLAP_OPTIMIZATION_RESULTS.md](OLAP_OPTIMIZATION_RESULTS.md) | Controlled index and partition results |
 | [MINING.md](MINING.md), [scripts/10_recipient_mining.py](scripts/10_recipient_mining.py) | Full mining procedure and method |
 | [dbt/](dbt/), [run_pipeline.py](run_pipeline.py) | Lab model, tests and pipeline entry point |
@@ -56,4 +57,4 @@ The fixture produces three recipients and four payments totaling USD 250.00. All
 
 Keep raw data, working runs, backups, credentials, and virtual environments local. Use the warehouse setup guide to supply the archived inputs expected by the full-data tools. The Docker fixture runs independently of those inputs.
 
-The recipient dimension has effective-date and current-row fields. The verified load path does not expire and insert a new historical version when attributes change. The mining results are unsupervised screening outputs and provide no fraud labels.
+The isolated recipient snapshot procedure expires changed versions and preserves historical fact keys. The historical full ETL still inserts new recipient keys and uses the current version for newly loaded facts. It does not invoke the snapshot procedure automatically. Mining results are unsupervised screening outputs and provide no fraud labels.

@@ -1,0 +1,80 @@
+CUBE
+RecipientState PaymentPurpose GroupingLevel PaymentCount TotalPaymentUSD
+-------------- -------------- ------------- ------------ ---------------
+CA Consulting Fee 0 1688 7269628.55
+CA Food and Beverage 0 93609 2908757.89
+NY Consulting Fee 0 1179 4757329.80
+NY Food and Beverage 0 74402 2291163.94
+CA NULL 1 95297 10178386.44
+NY NULL 1 75581 7048493.74
+NULL Consulting Fee 2 2867 12026958.35
+NULL Food and Beverage 2 168011 5199921.83
+NULL NULL 3 170878 17226880.18
+ROLLUP
+RecipientState PaymentPurpose GroupingLevel PaymentCount TotalPaymentUSD
+-------------- -------------- ------------- ------------ ---------------
+CA Consulting Fee 0 1688 7269628.55
+CA Food and Beverage 0 93609 2908757.89
+NY Consulting Fee 0 1179 4757329.80
+NY Food and Beverage 0 74402 2291163.94
+CA NULL 1 95297 10178386.44
+NY NULL 1 75581 7048493.74
+NULL NULL 3 170878 17226880.18
+DRILL-DOWN
+DateKey PaymentCount TotalPaymentUSD
+------- ------------ ---------------
+20250101 161 150950.75
+20250102 1287 375992.58
+20250103 1589 367465.71
+20250104 318 22045.85
+20250105 120 46636.46
+20250106 2814 383940.38
+20250107 4479 318805.57
+20250108 4399 1122740.94
+20250109 4509 460215.55
+20250110 3298 499846.19
+20250111 570 35903.22
+20250112 193 18043.62
+20250113 3564 273832.92
+20250114 4780 297198.62
+20250115 5498 452268.35
+20250116 5372 606095.96
+20250117 3738 588737.99
+20250118 659 44199.48
+20250119 196 25837.03
+20250120 1021 72984.46
+20250121 5053 301685.89
+20250122 5839 456341.03
+20250123 6040 593729.25
+20250124 4036 326109.08
+20250125 793 47592.21
+20250126 291 106351.73
+20250127 3856 255134.70
+20250128 5681 253449.40
+20250129 5844 440622.50
+20250130 5471 722062.48
+20250131 3828 511566.54
+PIVOT
+RecipientState ConsultingFeeUSD FoodAndBeverageUSD
+-------------- ---------------- ------------------
+CA 7269628.55 2908757.89
+NY 4757329.80 2291163.94
+SLICE
+PaymentPurpose PaymentCount TotalPaymentUSD
+-------------- ------------ ---------------
+Consulting Fee 1688 7269628.55
+Food and Beverage 93609 2908757.89
+DICE
+DateKey RecipientState PaymentPurpose PaymentCount TotalPaymentUSD
+------- -------------- -------------- ------------ ---------------
+20250101 CA Food and Beverage 123 12395.47
+20250102 CA Food and Beverage 1238 33997.48
+20250103 CA Food and Beverage 1473 45243.03
+20250104 CA Food and Beverage 313 14960.43
+20250105 CA Food and Beverage 117 4636.46
+20250106 CA Food and Beverage 2743 71899.20
+20250107 CA Food and Beverage 4413 125047.43
+ScopePaymentCount ScopeTotalUSD
+----------------- -------------
+170878 17226880.18
+PASS: grouping totals, drill-down, pivot, slice and dice checks

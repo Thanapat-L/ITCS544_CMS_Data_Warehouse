@@ -34,12 +34,13 @@ SEEDS = (544, 545, 546)
 CLUSTERS = range(2, 9)
 SILHOUETTE_ROWS = 2000
 CONTAMINATION = 0.10
+ORIGINAL_DATABASE = "ITCS544_CMS_DW"
 
 
-def extract_features(max_payment_key, timeout):
+def extract_features(max_payment_key, timeout, database=ORIGINAL_DATABASE):
     connection_string = (
         "DRIVER={ODBC Driver 18 for SQL Server};SERVER=localhost;"
-        "DATABASE=ITCS544_CMS_DW;Trusted_Connection=yes;Encrypt=yes;"
+        f"DATABASE={database};Trusted_Connection=yes;Encrypt=yes;"
         "TrustServerCertificate=yes;"
     )
     start = time.perf_counter()
@@ -56,7 +57,7 @@ def extract_features(max_payment_key, timeout):
             full_reference = None
             spot = None
             if max_payment_key is None:
-                full_reference = full_validation_reference(cur)
+                full_reference = full_validation_reference(cur, database)
                 payments = full_reference["fact_rows"]
                 recipients = full_reference["dimension_rows"]
                 total = Decimal(full_reference["recorded_staged_usd"])
@@ -110,13 +111,14 @@ def extract_features(max_payment_key, timeout):
     return features.sort_values("RecipientKey").reset_index(drop=True), summary
 
 
-def full_validation_reference(cur):
+def full_validation_reference(cur, database=ORIGINAL_DATABASE):
     sql = (ROOT / "warehouse/validate_full_recipient_features.sql").read_text(encoding="utf-8")
     row = cur.execute(sql).fetchone()
     if row is None:
         raise ValueError("No successful full warehouse reconciliation was found.")
     fact_rows, dimension_rows, run_id, accepted, staged, reconciled, trusted = row
-    report = json.loads((ROOT / "reports/full_etl_result.json").read_text(encoding="utf-8"))
+    report_name = "full_etl_result.json" if database == ORIGINAL_DATABASE else f"full_etl_result_{database.lower()}.json"
+    report = json.loads((ROOT / "reports" / report_name).read_text(encoding="utf-8"))
     source = json.loads((ROOT / "reports/raw_preclean_full.json").read_text(encoding="utf-8"))
     raw = source["general_payments"]
     if (trusted != 1 or run_id != report["dw_etl_run_id"]
@@ -287,6 +289,7 @@ def main():
     scope.add_argument("--full", action="store_true", help="Scan the full fact table after approval.")
     parser.add_argument("--experiments", action="store_true", help="Also fit and evaluate models.")
     parser.add_argument("--query-timeout", type=int, default=30)
+    parser.add_argument("--database", choices=(ORIGINAL_DATABASE, "ITCS544_CMS_DEV"), default=ORIGINAL_DATABASE)
     parser.add_argument("--output", type=Path, required=True, help="New output directory.")
     args = parser.parse_args()
     if not args.full and not 1 <= args.max_payment_key <= 100_000:
@@ -294,7 +297,8 @@ def main():
     if args.query_timeout < 1 or args.output.exists():
         parser.error("Use a positive query timeout and a new output directory.")
     print("[EXTRACT] Aggregating payments in SQL Server", flush=True)
-    features, summary = extract_features(args.max_payment_key, args.query_timeout)
+    features, summary = extract_features(args.max_payment_key, args.query_timeout, args.database)
+    summary["database"] = args.database
     args.output.mkdir(parents=True)
     features.to_csv(args.output / "recipient_features.csv", index=False)
     summary["scope"] = "all facts" if args.full else "payment-key prefix with partial histories"
