@@ -14,7 +14,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parent
 LAB = "ITCS544_CMS_OLAP_LAB"
-ISOLATED_TARGETS = {LAB, "ITCS544_CMS_DEV", "ITCS544_DBT_FIXTURE"}
+ISOLATED_TARGETS = {LAB, "ITCS544_CMS_DEV", "ITCS544_CMS_TEST", "ITCS544_DBT_FIXTURE"}
 
 
 def run_logged(command, path, env=None):

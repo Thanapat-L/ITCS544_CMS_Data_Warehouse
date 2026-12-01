@@ -24,9 +24,7 @@ DECLARE @OldKey BIGINT = (SELECT FP.RecipientKey FROM dw.FactPayment AS FP WHERE
 IF @Rows <> 1 OR @OldKey IS NULL
     THROW 51090, 'The first staged fact was not loaded.', 1;
 
-DECLARE @New dw.RecipientSnapshot, @EffectiveUtc DATETIME2(0);
-SELECT @EffectiveUtc = DATEADD(SECOND, 1, DR.EffectiveFromUtc)
-FROM dw.DimRecipient AS DR WHERE DR.RecipientKey = @OldKey;
+DECLARE @New dw.RecipientSnapshot, @EffectiveUtc DATETIME2(0) = '2025-07-01';
 INSERT INTO @New (
       RecipientBK, RecipientType, ProfileID, RecipientNPI, FirstName, LastName
     , DisplayName, PrimarySpecialty, Taxonomy1, ProfileSourceMatched

@@ -4,6 +4,13 @@ IF DB_NAME() NOT IN (N'ITCS544_CMS_DEV', N'ITCS544_CMS_TEST')
 SET QUOTED_IDENTIFIER ON;
 SET ANSI_NULLS ON;
 
+IF NOT EXISTS (
+    SELECT 1 FROM sys.indexes
+    WHERE object_id = OBJECT_ID('dw.DimRecipient') AND name = 'IX_Recipient_BK_Effective'
+)
+    CREATE INDEX IX_Recipient_BK_Effective ON dw.DimRecipient (RecipientBK, EffectiveFromUtc)
+        INCLUDE (EffectiveToUtc, IsCurrent);
+
 IF TYPE_ID(N'dw.RecipientSnapshot') IS NULL
     EXEC(N'CREATE TYPE dw.RecipientSnapshot AS TABLE (
           RecipientBK VARCHAR(100) NOT NULL PRIMARY KEY
@@ -28,7 +35,8 @@ BEGIN
     SET XACT_ABORT ON;
 
     IF DB_NAME() NOT IN (N'ITCS544_CMS_DEV', N'ITCS544_CMS_TEST') OR @EffectiveUtc IS NULL
-        THROW 51073, 'An isolated database and effective UTC timestamp are required.', 1;
+        OR @EffectiveUtc <> CONVERT(DATE, @EffectiveUtc)
+        THROW 51073, 'An isolated database and effective UTC date at midnight are required.', 1;
 
     BEGIN TRY
         BEGIN TRANSACTION;
@@ -53,18 +61,36 @@ BEGIN
               ) THEN 1 ELSE 0 END AS BIT) AS HasChange
         INTO #RecipientChanges
         FROM @Snapshot AS RS
-        LEFT JOIN dw.DimRecipient AS DR WITH (UPDLOCK, HOLDLOCK)
-            ON DR.RecipientBK = RS.RecipientBK AND DR.IsCurrent = 1;
+        OUTER APPLY (
+            SELECT TOP (1) D.*
+            FROM dw.DimRecipient AS D WITH (UPDLOCK, HOLDLOCK)
+            WHERE D.RecipientBK = RS.RecipientBK
+                AND (D.IsCurrent = 1 OR (
+                    D.EffectiveFromUtc <= @EffectiveUtc AND @EffectiveUtc < D.EffectiveToUtc
+                ))
+            ORDER BY D.IsCurrent, D.EffectiveFromUtc DESC
+        ) AS DR;
 
         IF EXISTS (
             SELECT 1 FROM #RecipientChanges AS RC
+            LEFT JOIN dw.DimRecipient AS DR ON DR.RecipientKey = RC.PreviousKey
             WHERE @EffectiveUtc < RC.PreviousEffectiveUtc
                 OR (RC.HasChange = 1 AND @EffectiveUtc = RC.PreviousEffectiveUtc)
+                OR (RC.HasChange = 1 AND DR.IsCurrent = 0)
                 OR (RC.PreviousKey IS NULL AND EXISTS (
                     SELECT 1 FROM dw.DimRecipient AS DR WHERE DR.RecipientBK = RC.RecipientBK
                 ))
         )
             THROW 51075, 'Snapshot timestamp conflicts with recipient history.', 1;
+
+        IF EXISTS (
+            SELECT 1
+            FROM #RecipientChanges AS RC
+            INNER JOIN dw.FactPayment AS FP ON FP.RecipientKey = RC.PreviousKey
+            INNER JOIN dw.DimDate AS DD ON DD.DateKey = FP.DateKey
+            WHERE RC.HasChange = 1 AND DD.FullDate >= @EffectiveUtc
+        )
+            THROW 51076, 'Snapshot would move a payment already linked to an earlier version.', 1;
 
         UPDATE DR
         SET DR.EffectiveToUtc = @EffectiveUtc

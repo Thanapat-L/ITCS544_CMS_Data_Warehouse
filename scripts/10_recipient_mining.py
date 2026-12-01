@@ -289,9 +289,12 @@ def main():
     scope.add_argument("--full", action="store_true", help="Scan the full fact table after approval.")
     parser.add_argument("--experiments", action="store_true", help="Also fit and evaluate models.")
     parser.add_argument("--query-timeout", type=int, default=30)
-    parser.add_argument("--database", choices=(ORIGINAL_DATABASE, "ITCS544_CMS_DEV"), default=ORIGINAL_DATABASE)
+    parser.add_argument("--database", choices=(ORIGINAL_DATABASE, "ITCS544_CMS_DEV", "ITCS544_CMS_TEST"),
+                        default=ORIGINAL_DATABASE)
     parser.add_argument("--output", type=Path, required=True, help="New output directory.")
     args = parser.parse_args()
+    if args.database == "ITCS544_CMS_TEST" and args.full:
+        parser.error("Use --max-payment-key for the isolated test fixture.")
     if not args.full and not 1 <= args.max_payment_key <= 100_000:
         parser.error("--max-payment-key must be between 1 and 100000.")
     if args.query_timeout < 1 or args.output.exists():

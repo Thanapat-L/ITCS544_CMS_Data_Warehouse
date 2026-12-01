@@ -1,0 +1,90 @@
+{
+  "raw_payments": 28,
+  "canonical_payments": 27,
+  "product_associations": 27,
+  "recipient_history": {
+    "versions": 2,
+    "late_arriving_payment_uses_historical_key": true,
+    "backdated_change_blocked": true
+  },
+  "raw_usd": "103005.00",
+  "excluded_duplicate_usd": "10.00",
+  "payment_usd": "102995.00",
+  "quality_counts_before_after": {
+    "high_payment_retained": [
+      1,
+      1
+    ],
+    "identical_duplicate": [
+      1,
+      0
+    ],
+    "negative_payment_retained": [
+      1,
+      1
+    ],
+    "zero_payment_retained": [
+      1,
+      1
+    ],
+    "blank_profile_id": [
+      1,
+      1
+    ],
+    "blank_npi": [
+      27,
+      27
+    ],
+    "missing_recipient_type": [
+      27,
+      1
+    ],
+    "missing_recipient_specialty": [
+      27,
+      1
+    ]
+  },
+  "blocked_rows_by_issue": {
+    "conflicting_duplicate": 2,
+    "invalid_amount": 1,
+    "invalid_date": 1,
+    "invalid_payment_count": 1,
+    "invalid_program_year": 1
+  },
+  "olap": {
+    "examples_passed": 6,
+    "scope_payments": 27,
+    "scope_usd": "102995.00",
+    "dice_rows": 0
+  },
+  "dbt": {
+    "tests_passed": 11,
+    "recipient_version_rows": 26,
+    "payments": 27,
+    "payment_usd": "102995.00"
+  },
+  "docker_fixture": {
+    "recipient_rows": 3,
+    "payment_rows": 4,
+    "payment_usd": "250.00",
+    "dbt_tests_passed": 11
+  },
+  "mining_smoke_test": {
+    "recipient_version_rows": 26,
+    "payments": 27,
+    "methods_completed": [
+      "MiniBatch K-Means",
+      "Isolation Forest",
+      "IQR",
+      "Z-score"
+    ]
+  },
+  "read_only_lab_validation": {
+    "database": "ITCS544_CMS_OLAP_LAB",
+    "recipient_rows": 1023871,
+    "payment_rows": 16131856,
+    "total_payment_usd": "3923550962.80",
+    "catalog_fact_rows": 16131856,
+    "catalog_bridge_rows": 18187486
+  }
+}

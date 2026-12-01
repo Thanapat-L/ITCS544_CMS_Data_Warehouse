@@ -1,3 +1,4 @@
+:ON ERROR EXIT
 /*
 ITCS544 FULL ETL: warehouse batch transform.
 Run only through 07_full_etl.py. Creates/updates dbo.usp_ITCS544_LoadBatch,
@@ -20,6 +21,8 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
+    IF DB_NAME() NOT IN (N'ITCS544_CMS_DEV', N'ITCS544_CMS_TEST')
+        THROW 51083, 'Run the batch loader only in an isolated ITCS544 database.', 1;
     IF @BatchSize < 1 OR @BatchSize > 100000
         THROW 53001,'Batch size must be between 1 and 100000.',1;
     DECLARE @LastStagingKey BIGINT;
@@ -31,6 +34,13 @@ BEGIN
     BEGIN TRY
     BEGIN TRANSACTION;
 
+    DECLARE @LockResult INT;
+    EXEC @LockResult = sys.sp_getapplock
+          @Resource = N'ITCS544 recipient snapshot'
+        , @LockMode = N'Exclusive', @LockOwner = N'Transaction', @LockTimeout = 10000;
+    IF @LockResult < 0
+        THROW 53011, 'Could not acquire the recipient warehouse lock.', 1;
+
     SELECT @LastStagingKey=RowsRead
     FROM audit.EtlRun WITH (UPDLOCK,HOLDLOCK)
     WHERE EtlRunID=@RunID AND RunMode='FULL_DW' AND RunStatus='RUNNING';
@@ -40,7 +50,7 @@ BEGIN
     SELECT TOP (@BatchSize) *
     INTO #S
     FROM stg.GeneralPayment WITH (READCOMMITTEDLOCK)
-    WHERE StagingRowKey>@LastStagingKey
+    WHERE StagingRowKey>@LastStagingKey AND DuplicateOf IS NULL
     ORDER BY StagingRowKey;
     SELECT @StageCount=COUNT_BIG(*),@NextStagingKey=MAX(StagingRowKey) FROM #S;
     IF @StageCount=0
@@ -52,12 +62,14 @@ BEGIN
         THROW 53003,'Blank payment Record_ID detected; warehouse batch not committed.',1;
     IF EXISTS (SELECT 1 FROM #S WHERE TRY_CONVERT(DECIMAL(20,2),AmountRaw) IS NULL
        OR COALESCE(TRY_CONVERT(DATE,PaymentDateRaw,101),TRY_CONVERT(DATE,PaymentDateRaw,23)) IS NULL
+       OR TRY_CONVERT(SMALLINT,ProgramYearRaw) IS NULL
        OR TRY_CONVERT(SMALLINT,ProgramYearRaw) NOT BETWEEN 2000 AND 2100
        OR (PaymentsIncludedRaw IS NOT NULL AND (TRY_CONVERT(INT,PaymentsIncludedRaw) IS NULL
                 OR TRY_CONVERT(INT,PaymentsIncludedRaw)<0)))
         THROW 53004,'Invalid amount/date/year/payment count. Warehouse batch not committed.',1;
 
-    SELECT p.SourceRecordID,p.ProfileID,p.RecipientNPI,p.RecipientType,p.TeachingHospitalID,p.TeachingHospitalName,
+    SELECT p.SourceRecordID,p.ProfileID,p.RecipientNPI,
+      COALESCE(p.RecipientType, r.ProfileType) AS RecipientType,p.TeachingHospitalID,p.TeachingHospitalName,
       p.RecipientCity,p.RecipientState,p.RecipientCountry,p.CompanyID,p.CompanyName,p.CompanyState,
       p.CompanyCountry,p.NatureName,p.FormName,p.DisputeStatus,p.ChangeType,
       TRY_CONVERT(DECIMAL(20,2),p.AmountRaw) AS AmountUSD,
@@ -81,7 +93,7 @@ BEGIN
                  N'|CITY:',UPPER(COALESCE(p.RecipientCity,N'[NULL]'))))),2) AS GeographyBK,
       COALESCE(NULLIF(p.NatureName,N''),N'[Not reported]') AS NatureNormalized,
       COALESCE(NULLIF(p.FormName,N''),N'[Not reported]') AS FormNormalized,
-      COALESCE(NULLIF(r.RecipientNPI,''),p.RecipientNPI) AS EnrichedNPI,
+      p.RecipientNPI AS EnrichedNPI,
       COALESCE(NULLIF(r.FirstName,N''),p.RecipientFirstName) AS EnrichedFirstName,
       COALESCE(NULLIF(r.LastName,N''),p.RecipientLastName) AS EnrichedLastName,
       COALESCE(NULLIF(r.PrimarySpecialty,N''),p.RecipientSpecialty) AS EnrichedSpecialty,
@@ -98,14 +110,28 @@ BEGIN
         SELECT *, ROW_NUMBER() OVER(PARTITION BY RecipientBK ORDER BY ProfileMatched DESC,SourceRecordID) rn FROM #P
     )
     INSERT INTO dw.DimRecipient(RecipientBK,RecipientType,ProfileID,RecipientNPI,FirstName,LastName,
-            DisplayName,PrimarySpecialty,Taxonomy1,ProfileSourceMatched)
+            DisplayName,PrimarySpecialty,Taxonomy1,ProfileSourceMatched,EffectiveFromUtc)
     SELECT c.RecipientBK,c.RecipientType,c.ProfileID,c.EnrichedNPI,c.EnrichedFirstName,c.EnrichedLastName,
        COALESCE(NULLIF(c.TeachingHospitalName,N''),NULLIF(LTRIM(RTRIM(CONCAT(
           COALESCE(c.EnrichedFirstName,N''),N' ',COALESCE(c.EnrichedLastName,N'')))),N''),N'[Unknown recipient]'),
-       c.EnrichedSpecialty,c.Taxonomy1,c.ProfileMatched
+       c.EnrichedSpecialty,c.Taxonomy1,c.ProfileMatched,CONVERT(DATETIME2(0),'19000101')
     FROM c WHERE rn=1 AND NOT EXISTS (
         SELECT 1 FROM dw.DimRecipient t WITH(UPDLOCK,HOLDLOCK)
-        WHERE t.RecipientBK=c.RecipientBK AND t.IsCurrent=1);
+        WHERE t.RecipientBK=c.RecipientBK);
+
+    IF EXISTS (
+        SELECT 1
+        FROM #P AS P
+        OUTER APPLY (
+            SELECT COUNT_BIG(*) AS VersionCount
+            FROM dw.DimRecipient AS DR
+            WHERE DR.RecipientBK = P.RecipientBK
+                AND DR.EffectiveFromUtc <= P.PaymentDate
+                AND (DR.EffectiveToUtc IS NULL OR P.PaymentDate < DR.EffectiveToUtc)
+        ) AS V
+        WHERE V.VersionCount <> 1
+    )
+        THROW 53010, 'Each payment date must match exactly one recipient version.', 1;
 
     ;WITH c AS (
         SELECT *,ROW_NUMBER() OVER(PARTITION BY CompanyBK ORDER BY SourceRecordID) rn FROM #P
@@ -136,7 +162,7 @@ BEGIN
     SELECT DISTINCT p.FormNormalized FROM #P p
     WHERE NOT EXISTS(SELECT 1 FROM dw.DimPaymentForm d WHERE d.FormName=p.FormNormalized);
 
-    SELECT sp.SourceRecordID,sp.ProductPosition,sp.ProductType,sp.ProductCategory,
+    SELECT DISTINCT sp.SourceRecordID,sp.ProductPosition,sp.ProductType,sp.ProductCategory,
            sp.ProductName,sp.ProductNDC,sp.ProductPDI,
            CONVERT(CHAR(64),HASHBYTES('SHA2_256',CONVERT(NVARCHAR(MAX),
              CONCAT(N'TYPE:',COALESCE(sp.ProductType,N'[NULL]'),
@@ -163,7 +189,9 @@ BEGIN
     SELECT p.SourceRecordID,r.RecipientKey,c.CompanyKey,d.DateKey,g.GeographyKey,n.NatureKey,
            f.FormKey,p.AmountUSD,p.PaymentsIncluded,p.ProgramYear,p.DisputeStatus,p.ChangeType
     FROM #P p
-    JOIN dw.DimRecipient r ON p.RecipientBK=r.RecipientBK AND r.IsCurrent=1
+    JOIN dw.DimRecipient r ON p.RecipientBK=r.RecipientBK
+        AND r.EffectiveFromUtc <= p.PaymentDate
+        AND (r.EffectiveToUtc IS NULL OR p.PaymentDate < r.EffectiveToUtc)
     JOIN dw.DimCompany c ON p.CompanyBK=c.CompanyBK
     JOIN dw.DimDate d ON p.PaymentDate=d.FullDate
     JOIN dw.DimGeography g ON p.GeographyBK=g.GeographyBK

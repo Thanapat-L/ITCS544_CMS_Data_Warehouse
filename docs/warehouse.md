@@ -28,7 +28,19 @@ The first command verifies connectivity and metadata. The second calls `scripts/
 python -B run_pipeline.py --etl-dev --output reports/dev_load
 ```
 
-This starts or resumes the full load, validates staging counts and reconciles fact amounts and bridge counts. It writes `reports/full_etl_result_itcs544_cms_dev.json`. Run it only when ready for the full load and after checking the SQL Server data and log volumes. The legacy loader retains its 2025 input-count checks. A two-payment synthetic batch test passed on the fresh schema. The full development load was not rerun during this verification.
+This starts or resumes the full load, validates staging counts and reconciles fact amounts and bridge counts. It writes `reports/full_etl_result_itcs544_cms_dev.json`. Run it only after checking the SQL Server data and log volumes. The loader retains its 2025 input-count checks. Start with a fresh development database if staging began under the previous loader, because those rows lack the duplicate-check payload hash. The updated loader was verified with synthetic CSVs.
+
+The quality checks keep the first normalized copy of an identical payment, including its product slots. All staged rows remain available for audit. Conflicting duplicates and invalid values block the warehouse load. Review `audit.PaymentException`, `audit.RejectedPayment` and `audit.QualityMetric` before correcting the source. Negative, zero and USD 100,000-or-higher payments remain eligible and are flagged for review. A matching profile supplies missing recipient type and specialty when available. Missing identifiers stay missing.
+
+## Load recipient history
+
+Use a real, dated snapshot when available. The snapshot JSON is an array with one row per recipient business key. Supply every field: `RecipientBK`, `RecipientType`, `ProfileID`, `RecipientNPI`, `FirstName`, `LastName`, `DisplayName`, `PrimarySpecialty`, `Taxonomy1`, and Boolean `ProfileSourceMatched`. Use JSON null for attributes the snapshot reports as missing. Omitted recipient keys retain their current versions.
+
+```powershell
+python -B scripts/07_full_etl.py --database ITCS544_CMS_DEV --snapshot-only --recipient-snapshot path/to/recipients.json --snapshot-effective YYYY-MM-DD
+```
+
+Apply available snapshots in chronological order and make sure their intervals cover the payment dates. To apply the last snapshot immediately before the development fact load, omit `--snapshot-only` and leave the CMS source files in their usual folders. The loader uses the half-open recipient interval covering the payment date. For keys with no snapshot history, the single-release record uses January 1, 1900 as an open historical baseline. That date marks unknown history. A snapshot that would invalidate an existing fact's recipient assignment is rejected.
 
 The verified original snapshot has 16,131,856 payments, 18,187,486 payment-product associations and USD 3,923,550,962.80. [Warehouse evidence](../evidence/full_etl_result.json)
 
@@ -51,7 +63,7 @@ Use fresh output directories for preflight, lab validation, and previews. The lo
 
 ## Query and model the development snapshot
 
-After a successful load, run the OLAP statements against the development database and build the dbt feature table. Full mining requires the untouched recipient grain from the initial ETL load and the raw audit summary at `reports/raw_preclean_full.json`. Run it before applying separate recipient snapshot demonstrations.
+After a successful load, run the OLAP statements against the development database and build the dbt feature table. The full mining command retains the earlier single-release reconciliation checks and uses the raw audit summary at `reports/raw_preclean_full.json`. Use a payment-key preview for an SCD-enabled or synthetic dataset. Features are grouped by recipient surrogate key, so historical versions can appear separately.
 
 ```powershell
 sqlcmd -S localhost -d ITCS544_CMS_DEV -E -C -b -i warehouse/olap_queries.sql

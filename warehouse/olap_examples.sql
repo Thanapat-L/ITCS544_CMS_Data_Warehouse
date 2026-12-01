@@ -112,7 +112,12 @@ IF NOT EXISTS (
 
 IF (SELECT SUM(PU.AmountUSD) FROM #PurposePivot AS PP
     CROSS APPLY (VALUES (PP.ConsultingFeeUSD), (PP.FoodAndBeverageUSD)) AS PU(AmountUSD)) <> @ScopeUSD
-    OR NOT EXISTS (SELECT 1 FROM #Dice)
+    OR (SELECT COALESCE(SUM(DI.PaymentCount), 0) FROM #Dice AS DI) <> (
+        SELECT COALESCE(SUM(PS.PaymentCount), 0)
+        FROM #PaymentScope AS PS
+        WHERE PS.RecipientState = N'CA' AND PS.PaymentPurpose = N'Food and Beverage'
+            AND PS.DateKey BETWEEN 20250101 AND 20250107
+    )
     OR EXISTS (
         SELECT 1 FROM #Dice AS DI
         WHERE DI.RecipientState <> N'CA' OR DI.PaymentPurpose <> N'Food and Beverage'
