@@ -1,0 +1,57 @@
+{
+  "best_silhouette": 0.4344217651885314,
+  "best_k": 2,
+  "best_seed": 545,
+  "k4_mean_silhouette": 0.41202459148165915,
+  "seeds": [
+    544,
+    545,
+    546
+  ],
+  "k_values": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "silhouette_sample_rows": 2000,
+  "scaling": "signed log1p then StandardScaler",
+  "anomaly_counts": {
+    "IsolationForest": 102387,
+    "IQR": 133235,
+    "ZScore": 127
+  },
+  "isolation_forest_contamination": 0.1,
+  "model_parameters": {
+    "mini_batch_kmeans": {
+      "batch_size": 4096,
+      "n_init": 3,
+      "max_iter": 100,
+      "max_no_improvement": 10,
+      "reassignment_ratio": 0.01
+    },
+    "isolation_forest": {
+      "seed": 544,
+      "n_estimators": 100,
+      "max_samples": 256,
+      "n_jobs": 1
+    },
+    "native_threads": 1
+  },
+  "baseline_thresholds": {
+    "iqr_low_usd": -782.3725000000002,
+    "iqr_high_usd": 1439.7675000000002,
+    "z_mean_usd": 3832.0754888066936,
+    "z_population_std_usd": 559587.5764150228,
+    "z_absolute_cutoff": 3
+  },
+  "historical_k4_silhouette": 0.1994,
+  "historical_iqr_count": 133235,
+  "historical_isolation_forest_count": 147952,
+  "historical_comparison": "Descriptive only. Historical settings and population are unavailable.",
+  "elapsed_seconds": 62.8212257999985,
+  "end_to_end_recipients_per_second": 16298.169718299645
+}

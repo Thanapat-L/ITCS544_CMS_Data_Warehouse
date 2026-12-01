@@ -1,0 +1,22 @@
+{
+  "completed_utc": "2026-10-10T09:38:24.947194+00:00",
+  "database": "ITCS544_CMS_DW",
+  "stage_etl_run_id": 3,
+  "dw_etl_run_id": 4,
+  "tables": {
+    "stg_pay": 16131856,
+    "stg_profile": 1697025,
+    "stg_product": 18187486,
+    "dw_fact": 16131856,
+    "dw_bridge": 18187486
+  },
+  "quality": {
+    "source_payments": 16131856,
+    "source_profiles": 1697025,
+    "product_links": 18187486,
+    "blank_profile_ids": 35569,
+    "blank_npis": 42823,
+    "staged_amount_usd": "3923550962.80"
+  },
+  "note": "Full CSV source rows retained; no artificial payment records generated"
+}

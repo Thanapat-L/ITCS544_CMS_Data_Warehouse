@@ -1,0 +1,10 @@
+name: itcs544
+version: 1.0.0
+config-version: 2
+profile: itcs544
+model-paths: [models]
+test-paths: [tests]
+macro-paths: [macros]
+models:
+  itcs544:
+    +materialized: table

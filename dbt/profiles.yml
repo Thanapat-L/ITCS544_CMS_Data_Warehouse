@@ -1,0 +1,19 @@
+itcs544:
+  target: lab
+  outputs:
+    lab:
+      type: sqlserver
+      backend: pyodbc
+      driver: ODBC Driver 18 for SQL Server
+      host: "{{ env_var('ITCS544_DBT_HOST', 'localhost') }}"
+      port: "{{ env_var('ITCS544_DBT_PORT', '1433') | as_number }}"
+      database: "{{ env_var('ITCS544_DBT_DATABASE', 'ITCS544_CMS_OLAP_LAB') }}"
+      schema: dbt_itcs544
+      windows_login: "{{ env_var('ITCS544_DBT_WINDOWS_LOGIN', 'true') | lower == 'true' }}"
+      user: "{{ env_var('ITCS544_DBT_USER', '') }}"
+      password: "{{ env_var('DBT_ENV_SECRET_ITCS544_PASSWORD', '') }}"
+      encrypt: true
+      trust_cert: "{{ env_var('ITCS544_DBT_TRUST_CERT', 'true') | lower == 'true' }}"
+      login_timeout: 10
+      query_timeout: 300
+      threads: 1

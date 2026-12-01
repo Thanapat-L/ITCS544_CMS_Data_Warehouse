@@ -1,0 +1,3 @@
+dbt-core==1.11.17
+dbt-sqlserver[pyodbc]==1.11.3
+pyodbc==5.5.0

@@ -1,0 +1,8 @@
+version: 2
+sources:
+  - name: warehouse
+    database: "{{ target.database }}"
+    schema: dw
+    tables:
+      - name: FactPayment
+      - name: DimRecipient

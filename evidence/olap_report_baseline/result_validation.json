@@ -1,0 +1,16 @@
+{
+  "reconciled_queries": [
+    "Q2",
+    "Q4"
+  ],
+  "payment_count": 16131856,
+  "total_usd": "3923550962.80",
+  "result_rows": {
+    "Q1": 20,
+    "Q2": 12,
+    "Q3": 30,
+    "Q4": 30,
+    "Q5": 20
+  },
+  "q5_top_20_slot_1_payments": 7077427
+}

@@ -1,0 +1,7 @@
+{
+  "database": "ITCS544_CMS_OLAP_LAB",
+  "fact_rows": 16131856,
+  "bridge_rows": 18187486,
+  "payment_total_usd": "3923550962.80",
+  "trusted_fact_and_bridge_fks": 8
+}

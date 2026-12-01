@@ -1,0 +1,25 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_MEMORY_LIMIT_MB: "2048"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?Set a strong local fixture password}"
+    mem_limit: 3g
+    volumes:
+      - fixture_sql_data:/var/opt/mssql
+  dbt:
+    build: .
+    depends_on:
+      - sqlserver
+    environment:
+      ITCS544_DBT_HOST: sqlserver
+      ITCS544_DBT_DATABASE: ITCS544_DBT_FIXTURE
+      ITCS544_DBT_WINDOWS_LOGIN: "false"
+      ITCS544_DBT_USER: sa
+      DBT_ENV_SECRET_ITCS544_PASSWORD: "${MSSQL_SA_PASSWORD:?Set a strong local fixture password}"
+    volumes:
+      - ./reports/docker_fixture:/artifacts
+volumes:
+  fixture_sql_data:

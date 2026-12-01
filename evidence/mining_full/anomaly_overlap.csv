@@ -1,0 +1,4 @@
+method_a,method_b,intersection,union,jaccard
+IsolationForest,IQR,87069,148553,0.5861140468385021
+IsolationForest,ZScore,127,102387,0.0012403918466211532
+IQR,ZScore,127,133235,0.0009532029872030622

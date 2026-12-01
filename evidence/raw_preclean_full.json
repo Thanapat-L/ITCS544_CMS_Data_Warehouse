@@ -1,0 +1,16 @@
+{
+  "source": "Original CMS CSV (pre-Python cleaning)",
+  "mode": "FULL",
+  "general_payments": {
+    "payment_rows": 16131856,
+    "product_links": 18187486,
+    "blank_npi": 42823,
+    "blank_profile_id": 35569,
+    "amount_total_usd": "3923550962.80",
+    "note": "Missing means blank or whitespace-only. Does not measure duplicate original Record_IDs; the staging SQL check covers duplicates after Python."
+  },
+  "recipient_profile": {
+    "profile_rows": 1697025,
+    "blank_npi": 15235
+  }
+}

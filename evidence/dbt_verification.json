@@ -1,0 +1,78 @@
+{
+  "dbt_core": "1.11.17",
+  "dbt_sqlserver": "1.11.3",
+  "debug": "passed",
+  "run_seconds": 13.5685133934021,
+  "test_seconds": 5.388443231582642,
+  "models": [
+    {
+      "name": "model.itcs544.recipient_features",
+      "status": "success"
+    }
+  ],
+  "tests": [
+    {
+      "name": "test.itcs544.not_null_recipient_features_AveragePaymentUSD.51737cacd4",
+      "status": "pass",
+      "failures": 0
+    },
+    {
+      "name": "test.itcs544.not_null_recipient_features_DistinctCompanyCount.79ee79ecc3",
+      "status": "pass",
+      "failures": 0
+    },
+    {
+      "name": "test.itcs544.not_null_recipient_features_DistinctPaymentNatureCount.978c4087c5",
+      "status": "pass",
+      "failures": 0
+    },
+    {
+      "name": "test.itcs544.not_null_recipient_features_MaximumPaymentUSD.a8cf1777bf",
+      "status": "pass",
+      "failures": 0
+    },
+    {
+      "name": "test.itcs544.not_null_recipient_features_PaymentCount.1d44317f35",
+      "status": "pass",
+      "failures": 0
+    },
+    {
+      "name": "test.itcs544.not_null_recipient_features_RecipientKey.9ee5c0d13e",
+      "status": "pass",
+      "failures": 0
+    },
+    {
+      "name": "test.itcs544.not_null_recipient_features_RecipientKeyType.25166a5843",
+      "status": "pass",
+      "failures": 0
+    },
+    {
+      "name": "test.itcs544.not_null_recipient_features_TotalPaymentUSD.08cbf83871",
+      "status": "pass",
+      "failures": 0
+    },
+    {
+      "name": "test.itcs544.recipient_feature_reconciliation",
+      "status": "pass",
+      "failures": 0
+    },
+    {
+      "name": "test.itcs544.recipient_feature_values",
+      "status": "pass",
+      "failures": 0
+    },
+    {
+      "name": "test.itcs544.unique_recipient_features_RecipientKey.1887b622ee",
+      "status": "pass",
+      "failures": 0
+    }
+  ],
+  "totals": {
+    "database": "ITCS544_CMS_OLAP_LAB",
+    "recipient_rows": 1023871,
+    "payment_rows": 16131856,
+    "total_payment_usd": "3923550962.80",
+    "catalog_fact_rows": 16131856,
+    "catalog_bridge_rows": 18187486
+  }
+}

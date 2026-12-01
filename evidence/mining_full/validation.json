@@ -1,0 +1,44 @@
+{
+  "max_payment_key": null,
+  "recipient_rows": 1023871,
+  "fact_payment_rows": 16131856,
+  "total_payment_usd": "3923550962.80",
+  "unmatched_payments": 0,
+  "duplicate_recipients": 0,
+  "null_counts": {
+    "RecipientKey": 0,
+    "PrimarySpecialty": 1296,
+    "RecipientType": 0,
+    "RecipientKeyType": 0,
+    "PaymentCount": 0,
+    "TotalPaymentUSD": 0,
+    "AveragePaymentUSD": 0,
+    "MaximumPaymentUSD": 0,
+    "DistinctCompanyCount": 0,
+    "DistinctPaymentNatureCount": 0
+  },
+  "recipient_key_types": {
+    "PROFILE": 1022575,
+    "HOSPITAL": 1296
+  },
+  "extract_seconds": 30.784339599995292,
+  "extract_recipient_rows_per_second": 33259.475866753906,
+  "extract_payments_per_second": 524028.002861639,
+  "full_validation_reference": {
+    "fact_rows": 16131856,
+    "dimension_rows": 1023871,
+    "warehouse_run_id": 4,
+    "trusted_recipient_foreign_keys": 1,
+    "recorded_staged_usd": "3923550962.80"
+  },
+  "scope": "all facts",
+  "runtime_environment": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.5",
+    "pandas": "2.2.3",
+    "numpy": "2.1.3",
+    "sklearn": "1.6.1",
+    "matplotlib": "3.10.0",
+    "pyodbc": "5.2.0"
+  }
+}

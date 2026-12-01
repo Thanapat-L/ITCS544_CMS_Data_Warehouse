@@ -1,0 +1,21 @@
+version: 2
+models:
+  - name: recipient_features
+    description: One row per recipient surrogate key with six payment features and recipient context.
+    columns:
+      - name: RecipientKey
+        data_tests: [unique, not_null]
+      - name: RecipientKeyType
+        data_tests: [not_null]
+      - name: PaymentCount
+        data_tests: [not_null]
+      - name: TotalPaymentUSD
+        data_tests: [not_null]
+      - name: AveragePaymentUSD
+        data_tests: [not_null]
+      - name: MaximumPaymentUSD
+        data_tests: [not_null]
+      - name: DistinctCompanyCount
+        data_tests: [not_null]
+      - name: DistinctPaymentNatureCount
+        data_tests: [not_null]
