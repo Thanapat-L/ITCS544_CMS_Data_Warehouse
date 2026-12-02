@@ -75,4 +75,34 @@ python -B scripts/10_recipient_mining.py --database ITCS544_CMS_DEV --full --exp
 python -B scripts/15_mining_scalability.py --features reports/dev_mining/recipient_features.csv --output reports/dev_scalability
 ```
 
-The dbt step executes debug, run and test. The existing `--validate` pipeline flag remains a read-only reconciliation for the original lab snapshot. Preserve evidence by choosing new output paths. See the [benchmark guide](../OLAP_BENCHMARK.md) for the separate full OLAP experiments and the [assignment checks](assignment_checks.md) for the controlled SCD and staged-load tests.
+The dbt step executes debug, run and test. The `--validate` pipeline flag performs a read-only reconciliation of the restored lab snapshot. See the [benchmark guide](../OLAP_BENCHMARK.md) to reproduce the full OLAP experiments.
+
+## Reproduce the synthetic warehouse tests
+
+Run from the repository root with local SQL Server, `sqlcmd`, and the [Python and ODBC dependencies](../README.md#windows-lab-workflow). Use a Windows login with permission to create `ITCS544_CMS_TEST` and deploy its schema. The transaction tests verify recipient versioning, staged-load reconciliation, and rejection of invalid or conflicting payments. Run them against the empty schema before loading the CSV fixture. Each test rolls back its synthetic rows.
+
+```powershell
+sqlcmd -S localhost -d master -E -C -b -Q "IF DB_ID(N'ITCS544_CMS_TEST') IS NOT NULL THROW 51100, 'Test database already exists.', 1; EXEC(N'CREATE DATABASE ITCS544_CMS_TEST');"
+sqlcmd -S localhost -d ITCS544_CMS_TEST -E -C -b -I -i warehouse/create_warehouse.sql
+sqlcmd -S localhost -d ITCS544_CMS_TEST -E -C -b -I -i warehouse/payment_quality.sql
+sqlcmd -S localhost -d ITCS544_CMS_TEST -E -C -b -I -i warehouse/recipient_scd2.sql
+sqlcmd -S localhost -d ITCS544_CMS_TEST -E -C -b -I -i scripts/08_full_dw_transform.sql
+sqlcmd -S localhost -d ITCS544_CMS_TEST -E -C -b -I -i warehouse/test_recipient_scd2.sql
+sqlcmd -S localhost -d ITCS544_CMS_TEST -E -C -b -I -i warehouse/test_warehouse_load.sql
+sqlcmd -S localhost -d ITCS544_CMS_TEST -E -C -b -I -i warehouse/test_payment_quality.sql
+```
+
+The CSV fixture commits synthetic rows to the test database and checks that replay preserves the results. Once the load passes, use the same database to verify the OLAP examples, dbt feature tests, and a bounded mining run. Choose unused output directories when repeating these commands.
+
+```powershell
+python -B scripts/16_test_dev_etl.py --output reports/csv_fixture
+sqlcmd -S localhost -d ITCS544_CMS_TEST -E -C -b -i warehouse/olap_examples.sql
+$env:ITCS544_DBT_DATABASE = 'ITCS544_CMS_TEST'
+python -B run_pipeline.py --dbt --output reports/csv_fixture_dbt
+Remove-Item Env:ITCS544_DBT_DATABASE
+python -B scripts/10_recipient_mining.py --database ITCS544_CMS_TEST --max-payment-key 100000 --experiments --output reports/csv_fixture_mining
+```
+
+The recorded CSV run reconciled 28 staged rows and USD 103,005.00 to 27 facts and USD 102,995.00 after excluding one USD 10.00 duplicate. It retained three unusual payments and verified that a late-arriving payment used the recipient version effective on its payment date. This history check uses synthetic snapshots. The full-data results describe the original single-release warehouse. [CSV fixture results](../evidence/dev_etl_verification.json)
+
+Recorded outputs include the [schema comparison](../evidence/assignment_verification/schema_comparison.json), [recipient history test](../evidence/assignment_verification/scd2.txt), and [staged-load test](../evidence/assignment_verification/staged_load.txt). The [OLAP benchmark guide](../OLAP_BENCHMARK.md#additional-olap-examples) documents the bounded examples on the restored full snapshot, and the [Docker fixture instructions](../README.md#docker-fixture) cover the separate dbt-only fixture.

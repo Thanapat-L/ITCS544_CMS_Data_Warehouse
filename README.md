@@ -30,6 +30,8 @@ Add `--etl-check` when the original warehouse and archived CSVs are available lo
 
 The dbt model reads `dw.FactPayment` and `dw.DimRecipient` and materializes `dbt_itcs544.recipient_features`. Core 1.11.17 and dbt-sqlserver 1.11.3 passed the live lab build. The 11 tests check uniqueness, mandatory fields, count and average consistency, and reconciliation against the source.
 
+For a fresh local warehouse, follow the [warehouse setup](docs/warehouse.md#create-a-fresh-development-warehouse). To verify staging, data quality, and recipient history without downloading CMS data, run the [synthetic warehouse tests](docs/warehouse.md#reproduce-the-synthetic-warehouse-tests). The Docker fixture below runs the dbt model and its tests independently of the local warehouse.
+
 ## Docker fixture
 
 Docker Compose starts a separate SQL Server 2022 Developer instance with synthetic inputs. It uses a private Compose network and publishes no SQL Server port. Supply a strong local password through the environment.
@@ -49,9 +51,9 @@ The fixture produces three recipients and four payments totaling USD 250.00. All
 | Path | Purpose |
 |---|---|
 | [Warehouse setup](docs/warehouse.md) | Source files, ETL checks and archived run inputs |
-| [scripts/07_full_etl.py](scripts/07_full_etl.py), [scripts/08_full_dw_transform.sql](scripts/08_full_dw_transform.sql) | Historical ETL and warehouse batch transformation |
-| [warehouse/olap_queries.sql](warehouse/olap_queries.sql), [OLAP_BENCHMARK.md](OLAP_BENCHMARK.md) | Recovered queries and baseline method |
-| [Assignment checks](docs/assignment_checks.md) | Isolated schema, recipient history and integration tests |
+| [scripts/07_full_etl.py](scripts/07_full_etl.py), [scripts/08_full_dw_transform.sql](scripts/08_full_dw_transform.sql) | Source loading and warehouse batch transformation |
+| [warehouse/olap_queries.sql](warehouse/olap_queries.sql), [OLAP_BENCHMARK.md](OLAP_BENCHMARK.md) | OLAP queries and baseline benchmark procedure |
+| [Synthetic warehouse tests](docs/warehouse.md#reproduce-the-synthetic-warehouse-tests) | Isolated schema, recipient history and integration tests |
 | [OLAP_OPTIMIZATION_RESULTS.md](OLAP_OPTIMIZATION_RESULTS.md) | Controlled index and partition results |
 | [MINING.md](MINING.md), [scripts/10_recipient_mining.py](scripts/10_recipient_mining.py) | Full mining procedure and method |
 | [dbt/](dbt/), [run_pipeline.py](run_pipeline.py) | Lab model, tests and pipeline entry point |
